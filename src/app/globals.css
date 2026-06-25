@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+:root {
+  --background: #050505;
+  --foreground: #f5f5f5;
+  --chad-green: #22c55e;
+  --chad-green-dim: #16a34a;
+  --chad-blue: #3b9eff;
+  --chad-mint: #6ee7b7;
+  --chad-purple: #8b5cf6;
+  --chad-card: #111111;
+  --chad-border: #222222;
+  --chad-muted: #888888;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-chad-green: var(--chad-green);
+  --color-chad-green-dim: var(--chad-green-dim);
+  --color-chad-blue: var(--chad-blue);
+  --color-chad-mint: var(--chad-mint);
+  --color-chad-purple: var(--chad-purple);
+  --color-chad-card: var(--chad-card);
+  --color-chad-border: var(--chad-border);
+  --color-chad-muted: var(--chad-muted);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  animation: marquee 40s linear infinite;
+}
+
+.animate-marquee-reverse {
+  animation: marquee 45s linear infinite reverse;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(34, 197, 94, 0.2); }
+  50% { box-shadow: 0 0 40px rgba(34, 197, 94, 0.4); }
+}
+
+.glow-green {
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #3b9eff 0%, #6ee7b7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
