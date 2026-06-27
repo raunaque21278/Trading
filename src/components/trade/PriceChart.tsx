@@ -10,19 +10,32 @@ import {
   type Time,
 } from "lightweight-charts";
 import type { OHLCVBar } from "@/lib/types";
+import type { DataSource } from "@/lib/config";
+import { DataSourceBadge } from "@/components/DataSourceBadge";
 
 interface PriceChartProps {
   bars: OHLCVBar[];
   symbol: string;
+  source?: DataSource;
 }
 
-export function PriceChart({ bars, symbol }: PriceChartProps) {
+export function PriceChart({ bars, symbol, source }: PriceChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
 
+  const validBars = bars.filter(
+    (bar) =>
+      Number.isFinite(bar.time) &&
+      Number.isFinite(bar.open) &&
+      Number.isFinite(bar.high) &&
+      Number.isFinite(bar.low) &&
+      Number.isFinite(bar.close)
+  );
+  const hasChartData = validBars.length > 0;
+
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!hasChartData || !containerRef.current) return;
 
     const chart = createChart(containerRef.current, {
       layout: {
@@ -70,13 +83,15 @@ export function PriceChart({ bars, symbol }: PriceChartProps) {
     return () => {
       window.removeEventListener("resize", handleResize);
       chart.remove();
+      chartRef.current = null;
+      seriesRef.current = null;
     };
-  }, []);
+  }, [hasChartData]);
 
   useEffect(() => {
-    if (!seriesRef.current || !bars.length) return;
+    if (!seriesRef.current || !hasChartData) return;
 
-    const candleData: CandlestickData<Time>[] = bars.map((bar) => ({
+    const candleData: CandlestickData<Time>[] = validBars.map((bar) => ({
       time: bar.time as Time,
       open: bar.open,
       high: bar.high,
@@ -86,12 +101,15 @@ export function PriceChart({ bars, symbol }: PriceChartProps) {
 
     seriesRef.current.setData(candleData);
     chartRef.current?.timeScale().fitContent();
-  }, [bars]);
+  }, [validBars, hasChartData]);
 
   return (
     <div className="bg-chad-card border border-chad-border rounded-2xl p-4">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-semibold">{symbol} / USD</h3>
+        <div className="flex items-center gap-2">
+          <h3 className="font-semibold">{symbol} / USD</h3>
+          {source && <DataSourceBadge source={source} />}
+        </div>
         <div className="flex gap-2 text-xs">
           {["1H", "4H", "1D"].map((tf) => (
             <button
@@ -103,7 +121,13 @@ export function PriceChart({ bars, symbol }: PriceChartProps) {
           ))}
         </div>
       </div>
-      <div ref={containerRef} />
+      {hasChartData ? (
+        <div ref={containerRef} />
+      ) : (
+        <div className="h-[400px] flex items-center justify-center text-sm text-chad-muted border border-dashed border-chad-border rounded-xl">
+          No chart data for this token yet
+        </div>
+      )}
     </div>
   );
 }

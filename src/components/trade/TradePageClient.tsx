@@ -2,21 +2,35 @@
 
 import { useEffect, useState } from "react";
 import { PageLayout } from "@/components/PageLayout";
+import { DataSourceBadge } from "@/components/DataSourceBadge";
 import { TrendingList } from "@/components/trade/TrendingList";
 import { PriceChart } from "@/components/trade/PriceChart";
 import { HoldersList } from "@/components/trade/HoldersList";
 import { LiveTrades } from "@/components/trade/LiveTrades";
 import { TradePanel } from "@/components/trade/TradePanel";
+import type { DataSource } from "@/lib/config";
 import type {
   TokenMarketData,
   OHLCVBar,
   TokenHolder,
   LiveTrade,
+  ApiResponse,
 } from "@/lib/types";
 import { formatNumber, formatPercent, formatUSD } from "@/lib/format";
 
 interface TradePageClientProps {
   address: string;
+}
+
+async function fetchApi<T>(url: string, signal?: AbortSignal): Promise<T | null> {
+  try {
+    const res = await fetch(url, { signal });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") return null;
+    return null;
+  }
 }
 
 export function TradePageClient({ address }: TradePageClientProps) {
@@ -25,45 +39,91 @@ export function TradePageClient({ address }: TradePageClientProps) {
   const [bars, setBars] = useState<OHLCVBar[]>([]);
   const [holders, setHolders] = useState<TokenHolder[]>([]);
   const [trades, setTrades] = useState<LiveTrade[]>([]);
+  const [tokenSource, setTokenSource] = useState<DataSource>("demo");
+  const [barsSource, setBarsSource] = useState<DataSource>("demo");
+  const [holdersSource, setHoldersSource] = useState<DataSource>("demo");
+  const [tradesSource, setTradesSource] = useState<DataSource>("demo");
 
   useEffect(() => {
-    fetch("/api/tokens/trending")
-      .then((r) => r.json())
-      .then(setTrending)
-      .catch(console.error);
+    const controller = new AbortController();
+
+    fetchApi<ApiResponse<TokenMarketData[]>>(
+      "/api/tokens/trending",
+      controller.signal
+    ).then((res) => {
+      if (res?.data) setTrending(res.data);
+    });
+
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
     if (!address) return;
 
-    fetch(`/api/tokens/${address}`)
-      .then((r) => r.json())
-      .then(setToken)
-      .catch(console.error);
+    const controller = new AbortController();
+    let polling = false;
 
-    fetch(`/api/tokens/${address}?type=bars`)
-      .then((r) => r.json())
-      .then(setBars)
-      .catch(console.error);
+    const loadToken = async () => {
+      const res = await fetchApi<ApiResponse<TokenMarketData>>(
+        `/api/tokens/${address}`,
+        controller.signal
+      );
+      if (res?.data) {
+        setToken(res.data);
+        setTokenSource(res.source);
+      }
+    };
 
-    fetch(`/api/tokens/${address}?type=holders`)
-      .then((r) => r.json())
-      .then(setHolders)
-      .catch(console.error);
+    const loadBars = async () => {
+      const res = await fetchApi<ApiResponse<OHLCVBar[]>>(
+        `/api/tokens/${address}?type=bars`,
+        controller.signal
+      );
+      if (res?.data) {
+        setBars(res.data);
+        setBarsSource(res.source);
+      }
+    };
 
-    fetch(`/api/tokens/${address}?type=trades`)
-      .then((r) => r.json())
-      .then(setTrades)
-      .catch(console.error);
+    const loadHolders = async () => {
+      const res = await fetchApi<ApiResponse<TokenHolder[]>>(
+        `/api/tokens/${address}?type=holders`,
+        controller.signal
+      );
+      if (res?.data) {
+        setHolders(res.data);
+        setHoldersSource(res.source);
+      }
+    };
+
+    const loadTrades = async () => {
+      const res = await fetchApi<ApiResponse<LiveTrade[]>>(
+        `/api/tokens/${address}?type=trades`,
+        controller.signal
+      );
+      if (res?.data) {
+        setTrades(res.data);
+        setTradesSource(res.source);
+      }
+    };
+
+    void loadToken();
+    void loadBars();
+    void loadHolders();
+    void loadTrades();
 
     const interval = setInterval(() => {
-      fetch(`/api/tokens/${address}?type=trades`)
-        .then((r) => r.json())
-        .then(setTrades)
-        .catch(console.error);
-    }, 15000);
+      if (polling || document.hidden) return;
+      polling = true;
+      void loadTrades().finally(() => {
+        polling = false;
+      });
+    }, 30000);
 
-    return () => clearInterval(interval);
+    return () => {
+      controller.abort();
+      clearInterval(interval);
+    };
   }, [address]);
 
   if (!token) {
@@ -87,7 +147,7 @@ export function TradePageClient({ address }: TradePageClientProps) {
 
         <div className="lg:col-span-6 flex flex-col gap-4">
           <div className="bg-chad-card border border-chad-border rounded-2xl p-5">
-            <div className="flex items-start justify-between mb-4">
+            <div className="flex items-start justify-between mb-4 gap-4">
               <div className="flex items-center gap-4">
                 {token.token.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -107,7 +167,8 @@ export function TradePageClient({ address }: TradePageClientProps) {
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-2xl font-bold">
+                <DataSourceBadge source={tokenSource} />
+                <div className="text-2xl font-bold mt-2">
                   {formatUSD(token.priceUSD)}
                 </div>
                 <div
@@ -140,19 +201,25 @@ export function TradePageClient({ address }: TradePageClientProps) {
               <div>
                 <div className="text-chad-muted text-xs">Holders</div>
                 <div className="font-medium">
-                  {token.holders
-                    ? formatNumber(token.holders, 0)
-                    : "—"}
+                  {token.holders ? formatNumber(token.holders, 0) : "—"}
                 </div>
               </div>
             </div>
           </div>
 
-          <PriceChart bars={bars} symbol={token.token.symbol} />
+          <PriceChart
+            bars={bars}
+            symbol={token.token.symbol}
+            source={barsSource}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <HoldersList holders={holders} />
-            <LiveTrades trades={trades} symbol={token.token.symbol} />
+            <HoldersList holders={holders} source={holdersSource} />
+            <LiveTrades
+              trades={trades}
+              symbol={token.token.symbol}
+              source={tradesSource}
+            />
           </div>
         </div>
 

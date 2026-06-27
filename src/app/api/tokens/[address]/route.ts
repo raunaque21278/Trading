@@ -4,7 +4,7 @@ import {
   getTokenDetails,
   getTokenHolders,
   getLiveTrades,
-} from "@/lib/codex";
+} from "@/lib/tokens";
 
 export async function GET(
   req: NextRequest,
@@ -16,20 +16,20 @@ export async function GET(
   switch (type) {
     case "bars": {
       const hours = parseInt(req.nextUrl.searchParams.get("hours") || "24");
-      const bars = await getTokenBars(address, "60", hours);
-      return NextResponse.json(bars);
+      const result = await getTokenBars(address, "60", hours);
+      return NextResponse.json(result);
     }
     case "holders": {
-      const holders = await getTokenHolders(address);
-      return NextResponse.json(holders);
+      const result = await getTokenHolders(address);
+      return NextResponse.json(result);
     }
     case "trades": {
-      const trades = await getLiveTrades(address);
-      return NextResponse.json(trades);
+      const result = await getLiveTrades(address);
+      return NextResponse.json(result);
     }
     default: {
-      const token = await getTokenDetails(address);
-      return NextResponse.json(token);
+      const result = await getTokenDetails(address);
+      return NextResponse.json(result);
     }
   }
 }

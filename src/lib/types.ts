@@ -1,3 +1,5 @@
+import type { DataSource } from "./config";
+
 export interface TokenInfo {
   address: string;
   name: string;
@@ -55,5 +57,21 @@ export interface JupiterQuote {
   inAmount: string;
   outAmount: string;
   priceImpactPct: string;
-  routePlan: unknown[];
+  routePlan: JupiterRouteStep[];
+}
+
+export interface JupiterRouteStep {
+  swapInfo?: {
+    label?: string;
+    ammKey?: string;
+    inputMint?: string;
+    outputMint?: string;
+    inAmount?: string;
+    outAmount?: string;
+  };
+}
+
+export interface ApiResponse<T> {
+  data: T;
+  source: DataSource;
 }

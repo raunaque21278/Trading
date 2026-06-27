@@ -59,7 +59,8 @@ export function TokenBanner({ reverse = false, position = "top" }: TokenBannerPr
   useEffect(() => {
     fetch("/api/tokens/trending")
       .then((r) => r.json())
-      .then((data) => {
+      .then((res) => {
+        const data = Array.isArray(res) ? res : res.data;
         if (Array.isArray(data) && data.length > 0) setTokens(data);
       })
       .catch(console.error);

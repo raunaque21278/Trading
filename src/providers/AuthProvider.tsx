@@ -7,16 +7,16 @@ import {
   useLoginWithOAuth,
 } from "@privy-io/react-auth";
 import { toSolanaWalletConnectors } from "@privy-io/react-auth/solana";
+import { SolanaWalletBootstrap } from "@/providers/SolanaWalletBootstrap";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 import { BRAND } from "@/lib/brand";
+import { getSolanaRpcUrl } from "@/lib/config";
 
 const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
 const HAS_PRIVY =
   Boolean(PRIVY_APP_ID) && PRIVY_APP_ID !== "your_privy_app_id";
 
-const RPC_URL =
-  process.env.NEXT_PUBLIC_SOLANA_RPC_URL ||
-  "https://api.mainnet-beta.solana.com";
+const RPC_URL = getSolanaRpcUrl();
 const WS_URL = RPC_URL.replace(/^https:\/\//, "wss://").replace(
   /^http:\/\//,
   "ws://"
@@ -104,7 +104,10 @@ function PrivyWrapper({ children }: { children: ReactNode }) {
         },
       }}
     >
-      <PrivyAuthBridge>{children}</PrivyAuthBridge>
+      <PrivyAuthBridge>
+        <SolanaWalletBootstrap />
+        {children}
+      </PrivyAuthBridge>
     </PrivyAuthProvider>
   );
 }
