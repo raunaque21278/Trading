@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { ANDROID_APP_URL, IOS_APP_URL } from "@/lib/constants";
+import {
+  ANDROID_APP_URL,
+  DEFAULT_TRADE_PATH,
+  IOS_APP_URL,
+} from "@/lib/constants";
 import { ChadLogo } from "./ChadLogo";
 
 export function Footer() {
@@ -9,7 +13,11 @@ export function Footer() {
         <ChadLogo size={28} href="/" />
 
         <div className="flex items-center gap-6 text-sm text-chad-muted">
-          <Link href="/trade" className="hover:text-foreground transition-colors">
+          <Link
+            href={DEFAULT_TRADE_PATH}
+            prefetch
+            className="hover:text-foreground transition-colors"
+          >
             Trade
           </Link>
           <a

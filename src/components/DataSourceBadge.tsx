@@ -1,6 +1,7 @@
 import type { DataSource } from "@/lib/config";
 
 const LABELS: Record<DataSource, string> = {
+  codex: "Codex.io",
   dexscreener: "DexScreener",
   jupiter: "Jupiter",
   demo: "Demo data",
@@ -8,6 +9,7 @@ const LABELS: Record<DataSource, string> = {
 };
 
 const COLORS: Record<DataSource, string> = {
+  codex: "bg-purple-500/10 text-purple-300 border-purple-500/30",
   dexscreener: "bg-blue-500/10 text-blue-300 border-blue-500/30",
   jupiter: "bg-green-500/10 text-green-300 border-green-500/30",
   demo: "bg-chad-border/50 text-chad-muted border-chad-border",

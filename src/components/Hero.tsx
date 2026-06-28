@@ -1,13 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { DEFAULT_TRADE_PATH } from "@/lib/constants";
 import { useAuth } from "@/providers/AuthProvider";
 import { AppStoreButtons } from "./AppStoreButtons";
 import { ScreenshotCarousel } from "./ScreenshotCarousel";
 import { SocialProof } from "./SocialProof";
 
 export function Hero() {
-  const router = useRouter();
   const { loginWithGoogle } = useAuth();
 
   return (
@@ -36,12 +36,13 @@ export function Hero() {
           <SocialProof />
 
           <div className="flex flex-col sm:flex-row items-center lg:items-start justify-center lg:justify-start gap-4 mb-6">
-            <button
-              onClick={() => router.push("/trade")}
+            <Link
+              href={DEFAULT_TRADE_PATH}
+              prefetch
               className="px-8 py-4 text-lg font-bold bg-chad-green text-black rounded-full hover:bg-chad-green-dim transition-all glow-green"
             >
               Start Trading
-            </button>
+            </Link>
             <button
               onClick={loginWithGoogle}
               className="inline-flex items-center gap-2 px-8 py-4 text-lg font-semibold border border-chad-border rounded-full hover:border-chad-green transition-colors"

@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { DEFAULT_TRADE_PATH } from "@/lib/constants";
 import { useAuth } from "@/providers/AuthProvider";
 import { ChadLogo } from "./ChadLogo";
 
 export function Header() {
   const { ready, authenticated, loginWithGoogle, logout } = useAuth();
-  const router = useRouter();
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-chad-border">
@@ -21,24 +20,26 @@ export function Header() {
           <Link href="#social" className="hover:text-foreground transition-colors">
             Social
           </Link>
-          <button
-            onClick={() => router.push("/trade")}
+          <Link
+            href={DEFAULT_TRADE_PATH}
+            prefetch
             className="hover:text-foreground transition-colors"
           >
             Trade
-          </button>
+          </Link>
         </nav>
 
         <div className="flex items-center gap-3">
           {ready &&
             (authenticated ? (
               <div className="flex items-center gap-3">
-                <button
-                  onClick={() => router.push("/trade")}
+                <Link
+                  href={DEFAULT_TRADE_PATH}
+                  prefetch
                   className="hidden sm:block px-4 py-2 text-sm font-medium bg-chad-green text-black rounded-full hover:bg-chad-green-dim transition-colors"
                 >
                   Start Trading
-                </button>
+                </Link>
                 <button
                   onClick={logout}
                   className="px-4 py-2 text-sm font-medium border border-chad-border rounded-full hover:border-chad-green transition-colors"

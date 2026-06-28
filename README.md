@@ -10,12 +10,12 @@ Deploy to Vercel and share the URL. See [Deployment](#deployment) below.
 
 - **Landing page** — fomo.family-style hero, features grid, app store links, rotating token banners
 - **Privy auth** — Sign in with Apple / Google, embedded Solana wallet
-- **Token banners** — Scrolling top/bottom tickers powered by DexScreener; tap to trade
+- **Token banners** — Scrolling top/bottom tickers powered by Codex.io; tap to trade
 - **Trading page**
   - Left: trending tokens list
   - Center: token info, OHLCV chart (lightweight-charts), top holders, live trades
   - Right: buy/sell via Jupiter aggregator, user position panel
-- **Real data** — DexScreener (trending/prices), Jupiter (swaps), Alchemy RPC (holders + Solana)
+- **Real data** — Codex.io (trending, prices, charts, holders, trades), Jupiter (swaps), Alchemy RPC (Solana)
 
 ## Tech Stack
 
@@ -25,13 +25,14 @@ Deploy to Vercel and share the URL. See [Deployment](#deployment) below.
 | **Tailwind CSS** | Styling | ✅ Yes | Landing + trading UI |
 | **Privy** | Google/Apple login + Solana wallet | ✅ Yes | Auth, embedded wallet, sign swaps |
 | **Alchemy RPC** | Solana blockchain + on-chain reads | ✅ Yes | Privy wallet RPC, top holders, tx broadcast |
+| **Codex.io** | Token data API (GraphQL) | ✅ Yes | Trending, prices, OHLCV charts, holders, live trades |
 | **Jupiter v1** | Swap aggregator | ⭐ Core for trading | Buy/Sell quotes, best route, swap tx |
-| **DexScreener** | Market data (free) | ✅ Yes | Trending tokens, price, market cap, liquidity |
+| **DexScreener** | Market data fallback | Optional | Fallback trending/prices if Codex unavailable |
 | **lightweight-charts** | Chart library | Optional | TradingView alternative for price charts |
 | **Supabase** | Database | Optional | Persist trade history after Jupiter swaps |
 | **Vercel** | Deployment | ✅ Yes | Production hosting |
 
-\*Charts and live trades use demo/synthetic data. UI badges show the active source.
+UI badges on each panel show the active data source (Codex, Jupiter, etc.).
 
 ## How data flows
 
@@ -42,17 +43,20 @@ User enters 1 SOL → /api/swap/quote (Jupiter) → best route shown (e.g. Raydi
                  → Privy wallet signs → swap executes on Solana
 ```
 
-### Trading page (middle panel)
+### Codex.io (trading page data) ⭐
 ```
-Chart       → Demo OHLCV (anchored to DexScreener price when available)
-Holders     → Alchemy RPC getTokenLargestAccounts (or demo fallback)
-Live Trades → Demo feed (swap activity simulation)
+Trending list → filterTokens (Solana, trendingScore24)
+Token info    → filterTokens by token address
+Chart         → getTokenBars (OHLCV)
+Holders       → holders query
+Live Trades   → getTokenEvents (buy/sell feed)
 ```
 
-### DexScreener (trending + prices)
+### Trading page (middle panel)
 ```
-Trending list → DexScreener token boosts API
-Token price   → DexScreener pair data
+Chart       → Codex getTokenBars (or demo fallback)
+Holders     → Codex holders (or Alchemy RPC fallback)
+Live Trades → Codex getTokenEvents (or demo fallback)
 ```
 
 ## Getting Started
@@ -74,7 +78,9 @@ cp .env.example .env.local
 | Variable | Where to get it |
 |----------|-----------------|
 | `NEXT_PUBLIC_PRIVY_APP_ID` | [Privy Dashboard](https://dashboard.privy.io) — enable Google & Apple login, Solana embedded wallets |
+| `CODEX_API_KEY` | [Codex.io](https://docs.codex.io/) — GraphQL API for token data |
 | `NEXT_PUBLIC_SOLANA_RPC_URL` | [Alchemy](https://dashboard.alchemy.com) — Solana mainnet endpoint |
+| `JUPITER_API_KEY` | Optional — [Jupiter Portal](https://developers.jup.ag/) — higher swap rate limits |
 | `NEXT_PUBLIC_SUPABASE_URL` | Optional — [Supabase](https://supabase.com) — run `supabase/trade_history.sql` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Optional — Supabase anon key |
 
@@ -143,7 +149,8 @@ src/
 │   ├── TokenBanner.tsx
 │   └── ...
 ├── lib/
-│   ├── tokens.ts         # DexScreener + Alchemy token data
+│   ├── tokens.ts         # Codex.io + DexScreener token data
+│   ├── codex.ts          # Codex GraphQL client
 │   ├── jupiter.ts        # Jupiter swap integration
 │   └── ...
 └── providers/
@@ -152,12 +159,12 @@ src/
 
 ## Notes
 
+- **Codex.io** powers trending, token stats, OHLCV charts, holders, and live trades.
 - **Jupiter** powers real buy/sell — quotes show the best DEX route; swaps require a funded Privy wallet.
-- **DexScreener** provides free real trending/prices (no API key).
-- **Alchemy RPC** powers top holders when the endpoint is configured.
-- **Charts / live trades** use demo data with source badges.
+- **DexScreener** is used as fallback when Codex is unavailable.
+- **Alchemy RPC** powers Solana wallet ops and holder fallback.
 - **Supabase** is optional — logs successful Jupiter swaps when configured.
-- TradingView requires a commercial license; this project uses `lightweight-charts` with demo/synthetic OHLCV.
+- TradingView requires a commercial license; this project uses `lightweight-charts` with Codex OHLCV data.
 
 ## License
 

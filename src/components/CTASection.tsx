@@ -1,11 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { DEFAULT_TRADE_PATH } from "@/lib/constants";
 import { useAuth } from "@/providers/AuthProvider";
 import { AppStoreButtons } from "./AppStoreButtons";
 
 export function CTASection() {
-  const router = useRouter();
   const { login } = useAuth();
 
   return (
@@ -21,12 +21,13 @@ export function CTASection() {
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
-          <button
-            onClick={() => router.push("/trade")}
+          <Link
+            href={DEFAULT_TRADE_PATH}
+            prefetch
             className="px-8 py-4 text-lg font-bold bg-chad-green text-black rounded-full hover:bg-chad-green-dim transition-all"
           >
             Start Trading
-          </button>
+          </Link>
           <button
             onClick={login}
             className="px-8 py-4 text-lg font-semibold border border-chad-border rounded-full hover:border-chad-green transition-colors"

@@ -20,6 +20,9 @@ import { formatNumber, formatPercent, formatUSD } from "@/lib/format";
 
 interface TradePageClientProps {
   address: string;
+  initialToken?: TokenMarketData;
+  initialTokenSource?: DataSource;
+  initialTrending?: TokenMarketData[];
 }
 
 async function fetchApi<T>(url: string, signal?: AbortSignal): Promise<T | null> {
@@ -33,13 +36,21 @@ async function fetchApi<T>(url: string, signal?: AbortSignal): Promise<T | null>
   }
 }
 
-export function TradePageClient({ address }: TradePageClientProps) {
-  const [trending, setTrending] = useState<TokenMarketData[]>([]);
-  const [token, setToken] = useState<TokenMarketData | null>(null);
+export function TradePageClient({
+  address,
+  initialToken,
+  initialTokenSource = "demo",
+  initialTrending = [],
+}: TradePageClientProps) {
+  const [trending, setTrending] = useState<TokenMarketData[]>(initialTrending);
+  const [token, setToken] = useState<TokenMarketData | null>(
+    initialToken ?? null
+  );
   const [bars, setBars] = useState<OHLCVBar[]>([]);
   const [holders, setHolders] = useState<TokenHolder[]>([]);
   const [trades, setTrades] = useState<LiveTrade[]>([]);
-  const [tokenSource, setTokenSource] = useState<DataSource>("demo");
+  const [tokenSource, setTokenSource] =
+    useState<DataSource>(initialTokenSource);
   const [barsSource, setBarsSource] = useState<DataSource>("demo");
   const [holdersSource, setHoldersSource] = useState<DataSource>("demo");
   const [tradesSource, setTradesSource] = useState<DataSource>("demo");
@@ -129,8 +140,10 @@ export function TradePageClient({ address }: TradePageClientProps) {
   if (!token) {
     return (
       <PageLayout>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="animate-pulse text-chad-muted">Loading token...</div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 max-w-[1800px] mx-auto min-h-[calc(100vh-8rem)] animate-pulse">
+          <div className="lg:col-span-3 h-96 bg-chad-card border border-chad-border rounded-2xl" />
+          <div className="lg:col-span-6 h-96 bg-chad-card border border-chad-border rounded-2xl" />
+          <div className="lg:col-span-3 h-96 bg-chad-card border border-chad-border rounded-2xl" />
         </div>
       </PageLayout>
     );
